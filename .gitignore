@@ -1,0 +1,23 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Private environment files
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Uploaded files
+uploads/
+**/uploads/
+
+# Build files
+dist/
+**/dist/
+
+# Logs
+*.log
