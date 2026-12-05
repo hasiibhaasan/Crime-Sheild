@@ -198,16 +198,9 @@ function ShareIcon() {
 
 function AttachmentIcon() {
   return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#4c9be8"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width="22" height="22" viewBox="0 0 24 24"
+      fill="none" stroke="#4c9be8" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round">
       <path d="m21.4 11.1-8.9 8.9a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />
     </svg>
   )
@@ -215,16 +208,9 @@ function AttachmentIcon() {
 
 function GalleryIcon() {
   return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#9a70d6"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width="22" height="22" viewBox="0 0 24 24"
+      fill="none" stroke="#9a70d6" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="3" width="18" height="18" rx="3" />
       <circle cx="8.5" cy="8.5" r="1.5" />
       <path d="m21 15-5-5L5 21" />
@@ -247,6 +233,7 @@ function UserDashboard({ user }) {
   })
 
   const [activePage, setActivePage] = useState('dashboard')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeFeed, setActiveFeed] = useState('recent')
   const [posts, setPosts] = useState([])
   const [postText, setPostText] = useState('')
@@ -356,11 +343,11 @@ function UserDashboard({ user }) {
 
   function changePage(page) {
     setActivePage(page)
+    setMobileMenuOpen(false)
     setError('')
     setSuccess('')
   }
 
-  // Get the current device location and open it in Google Maps.
   function handleGetExactLocation() {
     setError('')
     setSuccess('')
@@ -370,9 +357,7 @@ function UserDashboard({ user }) {
       return
     }
 
-    // Open the tab immediately so the browser does not block the Maps window.
     const mapWindow = window.open('about:blank', '_blank')
-
     setGettingLocation(true)
 
     navigator.geolocation.getCurrentPosition(
@@ -389,9 +374,7 @@ function UserDashboard({ user }) {
         if (mapWindow && !mapWindow.closed) {
           mapWindow.location.href = mapsUrl
         } else {
-          setError(
-            'Your location was filled in, but the Maps tab was blocked. Please allow pop-ups in your browser.'
-          )
+          setError('Your location was filled in, but the Maps tab was blocked. Please allow pop-ups in your browser.')
         }
 
         setSuccess('Your exact coordinates have been added to Incident Location.')
@@ -399,9 +382,7 @@ function UserDashboard({ user }) {
       locationError => {
         setGettingLocation(false)
 
-        if (mapWindow && !mapWindow.closed) {
-          mapWindow.close()
-        }
+        if (mapWindow && !mapWindow.closed) mapWindow.close()
 
         if (locationError.code === 1) {
           setError('Location permission was denied. Please allow location access in your browser and try again.')
@@ -786,7 +767,7 @@ function UserDashboard({ user }) {
   }
 
   return (
-    <div style={{
+    <div className={`dashboard-shell ${mobileMenuOpen ? 'mobile-menu-open' : ''}`} style={{
       minHeight: '100vh',
       background: colors.page,
       color: colors.text,
@@ -794,8 +775,18 @@ function UserDashboard({ user }) {
       fontFamily: 'Arial, sans-serif'
     }}>
 
+      {/* MOBILE SIDEBAR OVERLAY */}
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          className="mobile-sidebar-overlay"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* LEFT SIDEBAR */}
-      <aside style={{
+      <aside className="dashboard-sidebar" style={{
         width: 270,
         minWidth: 270,
         background: colors.sidebar,
@@ -847,6 +838,7 @@ function UserDashboard({ user }) {
               type="button"
               onClick={() => {
                 if (item.id === 'police') {
+                  setMobileMenuOpen(false)
                   navigate('/police-stations')
                 } else if (item.id === 'emergency') {
                   changePage('emergency')
@@ -903,12 +895,29 @@ function UserDashboard({ user }) {
       </aside>
 
       {/* MAIN CONTENT */}
-      <main style={{
+      <main className="dashboard-main" style={{
         flex: 1,
         minWidth: 0,
         padding: 25,
         boxSizing: 'border-box'
       }}>
+
+        {/* MOBILE HEADER */}
+        <div className="mobile-dashboard-header">
+          <button
+            type="button"
+            className="mobile-menu-button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open navigation menu"
+          >
+            <svg width="25" height="25" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </button>
+          <strong>CRIME SHEILD</strong>
+        </div>
+
         <header style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -930,7 +939,7 @@ function UserDashboard({ user }) {
             </p>
           </div>
 
-          <div style={{
+          <div className="dashboard-user-chip" style={{
             display: 'flex',
             alignItems: 'center',
             gap: 12,
@@ -980,7 +989,7 @@ function UserDashboard({ user }) {
         {/* DASHBOARD OVERVIEW */}
         {(activePage === 'dashboard' || activePage === 'posts') && (
           <>
-            <div style={{
+            <div className="dashboard-stats-grid" style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
               gap: 15,
@@ -1014,7 +1023,7 @@ function UserDashboard({ user }) {
               ))}
             </div>
 
-            <div style={{
+            <div className="dashboard-content-grid" style={{
               display: 'grid',
               gridTemplateColumns: 'minmax(0, 1.6fr) minmax(280px, 1fr)',
               gap: 20,
@@ -1031,7 +1040,7 @@ function UserDashboard({ user }) {
                   marginBottom: 15
                 }}>
                   <h2 style={{ margin: 0, fontSize: 20 }}>Community Feed</h2>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {[
                       { id: 'recent', label: 'Recent Posts' },
                       { id: 'my', label: `My Posts (${myPosts.length})` }
@@ -1056,7 +1065,7 @@ function UserDashboard({ user }) {
                   </div>
                 </div>
 
-                <div style={{
+                <div className="dashboard-feed-list" style={{
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 15,
@@ -1121,13 +1130,13 @@ function UserDashboard({ user }) {
                           gap: 12,
                           flexWrap: 'wrap'
                         }}>
-                          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
                             <UserAvatar
                               picture={post.reporterProfilePicture || post.user?.profilePicture || post.reporter?.profilePicture}
                               name={post.reporterName}
                               size={42}
                             />
-                            <div>
+                            <div style={{ minWidth: 0 }}>
                               <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -1400,7 +1409,7 @@ function UserDashboard({ user }) {
               </section>
 
               {/* QUICK ACTION / POST COMPOSER */}
-              <aside style={{
+              <aside className="dashboard-composer" style={{
                 background: colors.card,
                 border: `1px solid ${colors.border}`,
                 borderRadius: 12,
@@ -1488,16 +1497,9 @@ function UserDashboard({ user }) {
                             whiteSpace: 'nowrap'
                           }}
                         >
-                          <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
+                          <svg width="18" height="18" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" strokeWidth="2"
+                            strokeLinecap="round" strokeLinejoin="round">
                             <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
                             <circle cx="12" cy="10" r="2.5" />
                           </svg>
@@ -1548,7 +1550,6 @@ function UserDashboard({ user }) {
                     style={{ display: 'none' }}
                   />
 
-                  {/* Attachment button: paperclip and gallery icons side by side */}
                   <button
                     type="button"
                     title="Attach images or documents"
@@ -1583,17 +1584,14 @@ function UserDashboard({ user }) {
                       <strong>Selected Files ({files.length})</strong>
 
                       {files.map((file, index) => (
-                        <div
-                          key={`${file.name}-${index}`}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 8,
-                            marginTop: 8,
-                            overflowWrap: 'anywhere'
-                          }}
-                        >
+                        <div key={`${file.name}-${index}`} style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 8,
+                          marginTop: 8,
+                          overflowWrap: 'anywhere'
+                        }}>
                           <span>{file.name}</span>
                         </div>
                       ))}
@@ -1645,7 +1643,7 @@ function UserDashboard({ user }) {
 
         {/* PROFILE PAGE */}
         {activePage === 'profile' && (
-          <section style={{
+          <section className="dashboard-profile-card" style={{
             maxWidth: 700,
             margin: '0 auto',
             background: colors.card,
@@ -1823,7 +1821,7 @@ function UserDashboard({ user }) {
 
         {/* EMERGENCY PAGE */}
         {activePage === 'emergency' && (
-          <section style={{
+          <section className="dashboard-emergency-card" style={{
             background: colors.card,
             border: `1px solid ${colors.border}`,
             borderRadius: 12,
@@ -1855,7 +1853,7 @@ function inputStyle(colors) {
 
 function ProfileRow({ label, value }) {
   return (
-    <div style={{
+    <div className="dashboard-profile-row" style={{
       display: 'flex',
       justifyContent: 'space-between',
       gap: 15,

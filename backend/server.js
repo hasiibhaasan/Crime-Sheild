@@ -7,6 +7,7 @@ const dotenv = require('dotenv');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const cloudinary = require('cloudinary').v2;
 
 const User = require('./models/User');
 const Report = require('./models/Report');
@@ -15,11 +16,17 @@ dotenv.config();
 
 const app = express();
 
+// Cloudinary Configuration
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
 const policeRanks = [
     'Inspector General of Police (IGP)',
     'Additional Inspector General of Police (Addl. IGP)',
     'Deputy Inspector General of Police (DIG)',
-    'Additional Deputy Inspector General of Police (Addl. DIG)',
     'Superintendent of Police (SP)',
     'Additional Superintendent of Police (Addl. SP)',
     'Senior Assistant Superintendent of Police (Senior ASP)',
@@ -68,7 +75,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// Multer storage
+// Multer storage for report attachments
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         cb(null, uploadsFolder);
@@ -111,9 +118,10 @@ const upload = multer({
     }
 });
 
-// Profile picture upload
+// Profile picture upload uses memory storage.
+// The image will be sent directly to Cloudinary.
 const profilePictureUpload = multer({
-    storage,
+    storage: multer.memoryStorage(),
 
     limits: {
         fileSize: 5 * 1024 * 1024,
@@ -144,6 +152,27 @@ const profilePictureUpload = multer({
     }
 });
 
+// Upload image buffer to Cloudinary
+const uploadProfilePictureToCloudinary = (fileBuffer) => {
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: 'crime-sheild/profile-pictures',
+                resource_type: 'image'
+            },
+            (error, result) => {
+                if (error) {
+                    reject(error);
+                } else {
+                    resolve(result);
+                }
+            }
+        );
+
+        stream.end(fileBuffer);
+    });
+};
+
 // Handle attachment upload errors
 const handleUpload = (req, res, next) => {
     upload.array('evidence', 10)(req, res, (err) => {
@@ -161,7 +190,6 @@ const handleUpload = (req, res, next) => {
 app.get('/', (req, res) => {
     res.send('Crime Sheild Backend is Running!');
 });
-
 
 // REGISTER
 app.post('/api/register', async (req, res) => {
@@ -259,7 +287,6 @@ app.post('/api/register', async (req, res) => {
     }
 });
 
-
 // LOGIN
 app.post('/api/login', async (req, res) => {
     try {
@@ -331,7 +358,6 @@ app.post('/api/login', async (req, res) => {
         });
     }
 });
-
 
 // EDIT PROFILE
 app.put('/api/profile/:id', async (req, res) => {
@@ -431,8 +457,7 @@ app.put('/api/profile/:id', async (req, res) => {
     }
 });
 
-
-// UPLOAD PROFILE PICTURE
+// UPLOAD PROFILE PICTURE TO CLOUDINARY
 app.post(
     '/api/profile-picture',
     (req, res, next) => {
@@ -451,10 +476,6 @@ app.post(
             const { userId } = req.body;
 
             if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-                if (req.file) {
-                    fs.unlink(req.file.path, () => {});
-                }
-
                 return res.status(400).json({
                     message: 'Valid user ID is required.'
                 });
@@ -469,22 +490,23 @@ app.post(
             const user = await User.findById(userId);
 
             if (!user) {
-                fs.unlink(req.file.path, () => {});
-
                 return res.status(404).json({
                     message: 'User not found.'
                 });
             }
 
-            const profilePictureUrl = `/uploads/${req.file.filename}`;
+            // Upload the selected image to Cloudinary.
+            const cloudinaryResult =
+                await uploadProfilePictureToCloudinary(req.file.buffer);
 
-            user.profilePicture = profilePictureUrl;
+            // Save the permanent HTTPS image URL in MongoDB.
+            user.profilePicture = cloudinaryResult.secure_url;
 
             await user.save();
 
             res.status(200).json({
                 message: 'Profile picture uploaded successfully!',
-                profilePicture: profilePictureUrl
+                profilePicture: user.profilePicture
             });
 
         } catch (error) {
@@ -497,7 +519,6 @@ app.post(
         }
     }
 );
-
 
 // CREATE CITIZEN REPORT OR POLICE POST
 app.post('/api/reports', handleUpload, async (req, res) => {
@@ -614,7 +635,6 @@ app.post('/api/reports', handleUpload, async (req, res) => {
     }
 });
 
-
 // GET ALL POSTS
 // Send ?userId=... to know whether the current user has read each post.
 app.get('/api/reports', async (req, res) => {
@@ -666,7 +686,6 @@ app.get('/api/reports', async (req, res) => {
         });
     }
 });
-
 
 // MARK OR UNMARK A POST AS READ
 app.post('/api/reports/:id/read', async (req, res) => {
@@ -739,7 +758,6 @@ app.post('/api/reports/:id/read', async (req, res) => {
     }
 });
 
-
 // DELETE OWN REPORT OR POLICE POST
 app.delete('/api/reports/:id', async (req, res) => {
     try {
@@ -811,7 +829,6 @@ app.delete('/api/reports/:id', async (req, res) => {
     }
 });
 
-
 // POLICE MARK CITIZEN REPORT AS ACTION TAKEN
 app.post('/api/reports/:id/action', async (req, res) => {
     try {
@@ -876,7 +893,6 @@ app.post('/api/reports/:id/action', async (req, res) => {
         });
     }
 });
-
 
 // MongoDB Connection and Server Start
 mongoose.connect(process.env.MONGO_URI)
