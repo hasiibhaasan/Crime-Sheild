@@ -103,7 +103,7 @@ function LoginPage({ onLoginSuccess }) {
 
     try {
       const response = await fetch(
-        'http://localhost:5000/api/login',
+        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/login`,
         {
           method: 'POST',
           headers: {
@@ -342,7 +342,7 @@ function RegistrationPage() {
 
     try {
       const response = await fetch(
-        'http://localhost:5000/api/register',
+        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/register`,
         {
           method: 'POST',
           headers: {
